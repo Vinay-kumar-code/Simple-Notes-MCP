@@ -11,6 +11,7 @@ Model Context Protocol (MCP) is an open protocol that enables seamless integrati
 - **Add Notes**: Create new notes with a title and content
 - **List Notes**: View all stored notes
 - **Search Notes**: Find specific notes by title (case-insensitive)
+- **Update Notes**: Replace a note’s body without deleting and recreating it
 - **Delete Notes**: Remove notes by title
 - **In-Memory Storage**: Fast, lightweight storage that persists during runtime
 
@@ -20,9 +21,9 @@ Model Context Protocol (MCP) is an open protocol that enables seamless integrati
 
 1. Clone or download this repository
 
-2. Install the required dependencies:
+2. With Python 3.10 or newer, install the required dependency (a virtual environment is recommended):
 ```bash
-pip install mcp
+python -m pip install -r requirements.txt
 ```
 
 ## Usage
@@ -39,14 +40,36 @@ python notes_server.py
 
 To use this server with Claude Desktop or other MCP clients, add it to your MCP configuration file.
 
-After updating the configuration, restart Claude Desktop.
+For example, add the following to the client's MCP configuration, replacing both paths with absolute paths for your setup:
+```json
+{
+  "mcpServers": {
+    "simple-notes": {
+      "command": "/absolute/path/to/python",
+      "args": ["/absolute/path/to/Simple-Notes-MCP/notes_server.py"]
+    }
+  }
+}
+```
+
+After updating the configuration, restart the client.
+
+Titles must be nonblank and unique after ignoring case and surrounding whitespace. Use `update_note(title, content)` to edit an existing note. Notes remain in memory and are lost on restart.
+
+### Running Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests start the server over stdio and send synthetic notes through the MCP protocol.
 
 
 ## How It Works
 
 1. **FastMCP Framework**: The server uses FastMCP, a lightweight framework for building MCP servers in Python.
 
-2. **In-Memory Storage**: Notes are stored in a Python list as dictionaries during runtime. Data is lost when the server stops.
+2. **In-Memory Storage**: Notes are stored in an insertion-ordered Python dictionary keyed by normalized title during runtime. Data is lost when the server stops.
 
 3. **Tool Decorators**: The `@mcp.tool()` decorator exposes Python functions as MCP tools that clients can invoke.
 
@@ -63,7 +86,6 @@ After updating the configuration, restart Claude Desktop.
 Potential improvements for this server:
 
 - [ ] Add persistent storage (JSON file, SQLite database)
-- [ ] Implement note editing functionality
 - [ ] Add tags or categories for notes
 - [ ] Support for note timestamps
 - [ ] Search by content, not just title
@@ -72,12 +94,12 @@ Potential improvements for this server:
 ## Technical Details
 
 **Built with:**
-- Python 3.x
+- Python 3.10 or newer
 - FastMCP (Model Context Protocol SDK)
 
 **Architecture:**
 - Transport: stdio
-- Storage: In-memory (Python list)
+- Storage: In-memory (Python dictionary)
 - Communication: JSON-RPC over MCP
 
 
